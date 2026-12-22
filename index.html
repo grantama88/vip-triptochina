@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Informasi VIP</title>
+  <!-- Pustaka SheetJS untuk membaca file .xlsx langsung di browser -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body {
+      margin: 0;
+      background: #eef3f9;
+      color: #1e293b;
+      padding: 24px 16px 40px;
+    }
+    .container {
+      max-width: 740px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 28px 24px;
+      box-shadow: 0 12px 30px rgba(15, 45, 92, 0.1);
+      border-top: 5px solid #b48a3e;
+    }
+    .vip-pill-top {
+      display: inline-block;
+      background: #fef7e6;
+      color: #9a6f20;
+      border: 1px solid #e6cfa0;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .header-wrap {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+    h1 {
+      color: #0f2d5c;
+      margin: 0 0 6px;
+      font-size: 1.55rem;
+      letter-spacing: 0.3px;
+    }
+    .subtitle {
+      color: #64748b;
+      font-size: 0.92rem;
+      margin: 0;
+    }
+    .search-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .search-box input {
+      flex: 1 1 100%;
+      padding: 12px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.98rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-box input:focus {
+      border-color: #0f2d5c;
+    }
+    .search-box select {
+      flex: 1 1 160px;
+      padding: 11px 10px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      background: #ffffff;
+      color: #334155;
+      outline: none;
+    }
+    .search-box select:focus {
+      border-color: #0f2d5c;
+    }
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      flex: 1 1 auto;
+    }
+    .btn-cari {
+      flex: 1;
+      padding: 11px 18px;
+      background: #0f2d5c;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+    .btn-cari:hover {
+      background: #0a2042;
+    }
+    .btn-all {
+      padding: 11px 14px;
+      background: #fef7e6;
+      color: #8c6319;
+      border: 1.5px solid #e6cfa0;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+    .btn-all:hover {
+      background: #faecc8;
+    }
+    .btn-reset {
+      padding: 11px 14px;
+      background: #f1f5f9;
+      color: #475569;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+    .btn-reset:hover {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+    .status {
+      font-size: 0.86rem;
+      color: #64748b;
+      margin-bottom: 16px;
+      min-height: 20px;
+    }
+    .result-card {
+      background: #fafcff;
+      border: 1px solid #cbd9ec;
+      border-left: 5px solid #0f2d5c;
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1.5px solid #e2e8f0;
+    }
+    .card-name {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .card-role {
+      font-size: 0.88rem;
+      color: #64748b;
+      margin-top: 2px;
+    }
+    .badge-bis {
+      background: #0f2d5c;
+      color: #ffffff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .flight-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .flight-panel {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .flight-panel-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #0f2d5c;
+      margin-bottom: 4px;
+    }
+    .flight-date {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #b48a3e;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+    .flight-leg {
+      margin-bottom: 10px;
+    }
+    .flight-leg:last-child {
+      margin-bottom: 0;
+    }
+    .leg-label {
+      font-size: 0.76rem;
+      color: #64748b;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+    .leg-code {
+      display: inline-block;
+      background: #eff6ff;
+      color: #0f2d5c;
+      font-weight: 700;
+      font-size: 0.82rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 3px;
+    }
+    .leg-route {
+      font-size: 0.88rem;
+      color: #1e293b;
+      line-height: 1.45;
+    }
+    .badge-extend {
+      display: inline-block;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      margin-top: 4px;
+    }
+    .roster-table-wrap {
+      overflow-x: auto;
+    }
+    .roster-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    .roster-table th {
+      text-align: left;
+      padding: 8px 10px;
+      background: #f1f5f9;
+      color: #0f2d5c;
+      font-weight: 700;
+      border-bottom: 1.5px solid #cbd5e1;
+    }
+    .roster-table td {
+      padding: 8px 10px;
+      border-bottom: 1px dashed #e2e8f0;
+      color: #1e293b;
+      vertical-align: top;
+    }
+    .roster-table tr:last-child td {
+      border-bottom: none;
+    }
+    .roster-table tr:hover td {
+      background: #f8fafc;
+    }
+    .link-nama {
+      color: #0f2d5c;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: inherit;
+      text-align: left;
+    }
+    .link-nama:hover {
+      color: #b48a3e;
+    }
+    .pill-mini {
+      display: inline-block;
+      background: #e2e8f0;
+      color: #0f2d5c;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .roster-hint {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+    .info-section {
+      margin-top: 28px;
+      padding-top: 22px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .info-section h2 {
+      font-size: 1.05rem;
+      color: #0f2d5c;
+      margin: 0 0 12px;
+      text-align: center;
+    }
+    .schedule-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .schedule-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .schedule-box strong {
+      color: #0f2d5c;
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.95rem;
+    }
+    .schedule-box a,
+    .contacts a {
+      color: #0f2d5c;
+      font-weight: 600;
+      text-decoration: underline;
+    }
+    .schedule-box a:hover,
+    .contacts a:hover {
+      color: #b48a3e;
+    }
+    .links {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .btn-link {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      padding: 11px 16px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      color: #0f2d5c;
+      font-weight: 600;
+      font-size: 0.93rem;
+      border: 1px solid #cbd5e1;
+      transition: background 0.2s;
+    }
+    .btn-link:hover {
+      background: #e2e8f0;
+    }
+    .contacts {
+      text-align: center;
+      font-size: 0.87rem;
+      color: #475569;
+      line-height: 1.75;
+    }
+    @media (max-width: 600px) {
+      .btn-group {
+        flex: 1 1 100%;
+      }
+      .flight-grid,
+      .schedule-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-wrap">
+      <div class="vip-pill-top">EXECUTIVE &amp; VIP PORTAL</div>
+      <h1>CEK JADWAL PENERBANGAN &amp; BIS VIP</h1>
+      <p class="subtitle">Ketik nama untuk melihat detail penerbangan, atau pilih Bis untuk melihat daftar VIP</p>
+    </div>
+
+    <div class="search-box">
+      <input type="text" id="keyword" placeholder="Ketik nama Bapak/Ibu (contoh: Satyo, Wahyudi, Ventje)..." autocomplete="off" />
+      <select id="filterBis" aria-label="Filter Nomor Bis">
+        <option value="ALL">Semua Bis</option>
+      </select>
+      <div class="btn-group">
+        <button id="btnCari" class="btn-cari" type="button">Cari Data</button>
+        <button id="btnAll" class="btn-all" type="button">Semua VIP</button>
+        <button id="btnReset" class="btn-reset" type="button">Reset</button>
+      </div>
+    </div>
+
+    <div id="status" class="status">Memuat VIP.xlsx...</div>
+    <div id="hasil"></div>
+
+    <!-- INFORMASI HOTEL & LOKASI (SILAKAN SESUAIKAN JIKA HOTEL VIP BERBEDA) -->
+    <div class="info-section">
+      <h2>Informasi Hotel &amp; Lokasi</h2>
+      <div class="schedule-grid">
+        <div class="schedule-box">
+          <strong>Hotel di Chongqing</strong>
+          Orange Hotel (Chongqing Guanyinqiao Pedestrian Street Central Square Zhonghuan MixC)<br />
+          桔子酒店(重庆观音桥步行街中心广场中环万象城店)<br />
+          Amap Link: <a href="https://bit.ly/OrangeHotel-Chongqing" target="_blank" rel="noopener">https://bit.ly/OrangeHotel-Chongqing</a>
+        </div>
+        <div class="schedule-box">
+          <strong>Hotel di Chengdu</strong>
+          Hilton Garden Inn Chengdu Tianfu Square Center (Taikoo Li Branch)<br />
+          成都天府广场希尔顿花园酒店(太古里店)<br />
+          Amap Link: <a href="https://bit.ly/HiltonGardenInn-Chengdu" target="_blank" rel="noopener">https://bit.ly/HiltonGardenInn-Chengdu</a>
+        </div>
+      </div>
+
+      <!-- OPSIONAL: UPLOAD FILE PDF KE REPO VIP ATAU HAPUS BAGIAN INI JIKA TIDAK DIPERLUKAN -->
+      <div class="links">
+        <a class="btn-link" href="./rundown.pdf" target="_blank" rel="noopener">Unduh Panduan Perjalanan (PDF)</a>
+      </div>
+
+      <div class="contacts">
+        <div><strong>PIC :</strong> Aditia Fakhri Ramadhani (<a href="https://wa.me/6285640970132" target="_blank" rel="noopener">0856-4097-0132</a>)</div>
+        <div><strong>PIC :</strong> Ario Birowo (<a href="https://wa.me/6282133334616" target="_blank" rel="noopener">0821-3333-4616</a>)</div>
+        <div><strong>PIC :</strong> Grandis Adi Pratama (<a href="https://wa.me/6287883322861" target="_blank" rel="noopener">0878-8332-2861</a>)</div>
+        <div><strong>PIC :</strong> Vandamme Siregar (<a href="https://wa.me/6287889689889" target="_blank" rel="noopener">0878-8968-9889</a>)</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let dataVIP = [];
+    const statusEl = document.getElementById("status");
+    const hasilEl = document.getElementById("hasil");
+    const inputEl = document.getElementById("keyword");
+    const bisEl = document.getElementById("filterBis");
+    const btnCari = document.getElementById("btnCari");
+    const btnAll = document.getElementById("btnAll");
+    const btnReset = document.getElementById("btnReset");
+
+    function rapikanTeks(val) {
+      if (val === null || val === undefined) return "-";
+      const str = String(val).replace(/\s+/g, " ").trim();
+      return str === "" ? "-" : str;
+    }
+
+    // Mendukung berbagai format tanggal Excel (03-January-2027, 3-Jan-27, 1/3/27, 2027-01-03)
+    function formatTanggalIndo(teks) {
+      const bersih = rapikanTeks(teks);
+      if (bersih === "-") return "-";
+
+      const namaHari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+      const namaBulan = [
+        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+        "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+      ];
+      const bulanMap = {
+        jan: 0, january: 0, januari: 0,
+        feb: 1, february: 1, februari: 1,
+        mar: 2, march: 2, maret: 2,
+        apr: 3, april: 3,
+        may: 4, mei: 4,
+        jun: 5, june: 5, juni: 5,
+        jul: 6, july: 6, juli: 6,
+        aug: 7, august: 7, agustus: 7, agt: 7,
+        sep: 8, september: 8,
+        oct: 9, october: 9, oktober: 9, okt: 9,
+        nov: 10, november: 10,
+        dec: 11, december: 11, desember: 11, des: 11
+      };
+
+      let dateObj = null;
+
+      // Format: 03-January-2027 atau 3-Jan-27 atau 03 January 2027
+      const mText = bersih.match(/^(\d{1,2})[\-\s]([A-Za-z]+)[\-\s](\d{2,4})$/);
+      if (mText) {
+        const tgl = parseInt(mText[1], 10);
+        const blnIdx = bulanMap[mText[2].toLowerCase()];
+        let thn = parseInt(mText[3], 10);
+        if (thn < 100) thn += 2000;
+        if (blnIdx !== undefined) dateObj = new Date(thn, blnIdx, tgl);
+      }
+
+      // Format: YYYY-MM-DD
+      if (!dateObj) {
+        const mIso = bersih.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (mIso) {
+          dateObj = new Date(parseInt(mIso[1], 10), parseInt(mIso[2], 10) - 1, parseInt(mIso[3], 10));
+        }
+      }
+
+      // Format: M/D/YY atau M/D/YYYY (default SheetJS untuk beberapa locale)
+      if (!dateObj) {
+        const mSlash = bersih.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+        if (mSlash) {
+          let thn = parseInt(mSlash[3], 10);
+          if (thn < 100) thn += 2000;
+          dateObj = new Date(thn, parseInt(mSlash[1], 10) - 1, parseInt(mSlash[2], 10));
+        }
+      }
+
+      if (!dateObj || isNaN(dateObj.getTime())) return bersih;
+      return `${namaHari[dateObj.getDay()]}, ${dateObj.getDate()} ${namaBulan[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
+    }
+
+    function isiDropdownBis(rows) {
+      const daftarBis = [...new Set(
+        rows.map((r) => r.nomorBis).filter((b) => b && b !== "-")
+      )].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+      bisEl.innerHTML = '<option value="ALL">Semua Bis</option>';
+      daftarBis.forEach((bis) => {
+        const opt = document.createElement("option");
+        opt.value = bis;
+        opt.textContent = bis;
+        bisEl.appendChild(opt);
+      });
+    }
+
+    async function muatExcel() {
+      try {
+        const response = await fetch("./VIP.xlsx?v=" + Date.now());
+        if (!response.ok) throw new Error("File VIP.xlsx tidak ditemukan.");
+
+        const buffer = await response.arrayBuffer();
+        const workbook = XLSX.read(buffer, { type: "array" });
+
+        // Prioritaskan sheet bernama "VIP", jika tidak ada ambil sheet pertama
+        const sheetName = workbook.SheetNames.find(
+          (n) => n.trim().toLowerCase() === "vip"
+        ) || workbook.SheetNames[0];
+
+        const sheet = workbook.Sheets[sheetName];
+        // Menggunakan header: 1 (array of arrays) agar aman terhadap baris 1 kosong & nama kolom kembar
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "", raw: false });
+
+        // Cari indeks baris header yang kolom pertamanya bertuliskan "Nama"
+        const headerIdx = rows.findIndex(
+          (r) => r && r[0] && String(r[0]).trim().toLowerCase() === "nama"
+        );
+        const startRow = headerIdx >= 0 ? headerIdx + 1 : 0;
+
+        dataVIP = rows
+          .slice(startRow)
+          .filter((r) => r && r[0] && String(r[0]).trim() !== "")
+          .map((r) => ({
+            nama: rapikanTeks(r[0]),
+            posisi: rapikanTeks(r[1]),
+            tglPergi: rapikanTeks(r[2]),
+            flightPergi1: rapikanTeks(r[3]),
+            rutePergi1: rapikanTeks(r[4]),
+            flightPergi2: rapikanTeks(r[5]),
+            rutePergi2: rapikanTeks(r[6]),
+            tglPulang: rapikanTeks(r[7]),
+            flightPulang1: rapikanTeks(r[8]),
+            rutePulang1: rapikanTeks(r[9]),
+            flightPulang2: rapikanTeks(r[10]),
+            rutePulang2: rapikanTeks(r[11]),
+            nomorBis: rapikanTeks(r[12])
+          }));
+
+        isiDropdownBis(dataVIP);
+        statusEl.textContent = `Data VIP siap (${dataVIP.length} peserta). Ketik nama atau pilih Bis.`;
+      } catch (err) {
+        statusEl.textContent = "Gagal memuat VIP.xlsx. Pastikan file bernama persis VIP.xlsx sudah di-upload.";
+        console.error(err);
+      }
+    }
+
+    function buatBlokPenerbangan(judul, tanggal, f1, r1, f2, r2) {
+      const isExtend = f1.toLowerCase() === "extend" || f2.toLowerCase() === "extend";
+
+      if (isExtend) {
+        return `
+          <div class="flight-panel">
+            <div class="flight-panel-title">${judul}</div>
+            <div class="flight-date">${formatTanggalIndo(tanggal)}</div>
+            <div class="badge-extend">Status: Extend (Kepulangan Terpisah)</div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="flight-panel">
+          <div class="flight-panel-title">${judul}</div>
+          <div class="flight-date">${formatTanggalIndo(tanggal)}</div>
+          <div class="flight-leg">
+            <div class="leg-label">Penerbangan 1 (Ke Transit)</div>
+            <div class="leg-code">${f1}</div>
+            <div class="leg-route">${r1}</div>
+          </div>
+          <div class="flight-leg">
+            <div class="leg-label">Penerbangan 2 (Lanjutan)</div>
+            <div class="leg-code">${f2}</div>
+            <div class="leg-route">${r2}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderKartuVIP(item) {
+      const card = document.createElement("div");
+      card.className = "result-card";
+
+      const panelPergi = buatBlokPenerbangan(
+        "Jadwal Keberangkatan",
+        item.tglPergi,
+        item.flightPergi1,
+        item.rutePergi1,
+        item.flightPergi2,
+        item.rutePergi2
+      );
+      const panelPulang = buatBlokPenerbangan(
+        "Jadwal Kepulangan",
+        item.tglPulang,
+        item.flightPulang1,
+        item.rutePulang1,
+        item.flightPulang2,
+        item.rutePulang2
+      );
+
+      card.innerHTML = `
+        <div class="card-header">
+          <div>
+            <div class="card-name">${item.nama}</div>
+            <div class="card-role">${item.posisi}</div>
+          </div>
+          <span class="badge-bis">${item.nomorBis}</span>
+        </div>
+        <div class="flight-grid">
+          ${panelPergi}
+          ${panelPulang}
+        </div>
+      `;
+      return card;
+    }
+
+    function renderDaftarVIP(list, judul) {
+      const card = document.createElement("div");
+      card.className = "result-card";
+
+      const header = document.createElement("div");
+      header.className = "card-header";
+      header.innerHTML = `
+        <div class="card-name">${judul}</div>
+        <span class="badge-bis">${list.length} VIP</span>
+      `;
+      card.appendChild(header);
+
+      const wrap = document.createElement("div");
+      wrap.className = "roster-table-wrap";
+
+      const table = document.createElement("table");
+      table.className = "roster-table";
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th style="width: 40px;">No</th>
+            <th>Nama</th>
+            <th>Posisi</th>
+            <th>Bis</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      `;
+
+      const tbody = table.querySelector("tbody");
+      list.forEach((item, idx) => {
+        const tr = document.createElement("tr");
+
+        const tdNo = document.createElement("td");
+        tdNo.textContent = idx + 1;
+
+        const tdNama = document.createElement("td");
+        const btnNama = document.createElement("button");
+        btnNama.type = "button";
+        btnNama.className = "link-nama";
+        btnNama.textContent = item.nama;
+        btnNama.addEventListener("click", () => {
+          inputEl.value = item.nama;
+          cariData();
+        });
+        tdNama.appendChild(btnNama);
+
+        const tdPosisi = document.createElement("td");
+        tdPosisi.textContent = item.posisi;
+
+        const tdBis = document.createElement("td");
+        tdBis.innerHTML = `<span class="pill-mini">${item.nomorBis}</span>`;
+
+        tr.appendChild(tdNo);
+        tr.appendChild(tdNama);
+        tr.appendChild(tdPosisi);
+        tr.appendChild(tdBis);
+        tbody.appendChild(tr);
+      });
+
+      wrap.appendChild(table);
+      card.appendChild(wrap);
+
+      const hint = document.createElement("div");
+      hint.className = "roster-hint";
+      hint.textContent = "*Klik nama Bapak/Ibu untuk melihat detail penerbangan berangkat & pulang.";
+      card.appendChild(hint);
+
+      return card;
+    }
+
+    function cariData() {
+      const kataKunci = inputEl.value.trim().toLowerCase();
+      const filterBis = bisEl.value;
+      hasilEl.innerHTML = "";
+
+      if (!kataKunci && filterBis === "ALL") {
+        statusEl.textContent = "Ketik nama peserta VIP, pilih Nomor Bis, atau klik Semua VIP.";
+        return;
+      }
+
+      const cocok = dataVIP.filter((item) => {
+        const namaCocok = !kataKunci || item.nama.toLowerCase().includes(kataKunci);
+        const bisCocok = filterBis === "ALL" || item.nomorBis === filterBis;
+        return namaCocok && bisCocok;
+      });
+
+      if (cocok.length === 0) {
+        statusEl.textContent = "Data VIP tidak ditemukan sesuai pencarian.";
+        return;
+      }
+
+      if (!kataKunci && filterBis !== "ALL") {
+        statusEl.textContent = `Menampilkan ${cocok.length} peserta VIP di ${filterBis}:`;
+        hasilEl.appendChild(renderDaftarVIP(cocok, `Daftar Peserta VIP • ${filterBis}`));
+        return;
+      }
+
+      statusEl.textContent = `Ditemukan ${cocok.length} peserta VIP:`;
+      cocok.forEach((item) => {
+        hasilEl.appendChild(renderKartuVIP(item));
+      });
+    }
+
+    function tampilkanSemua() {
+      inputEl.value = "";
+      bisEl.value = "ALL";
+      hasilEl.innerHTML = "";
+      if (dataVIP.length === 0) return;
+
+      statusEl.textContent = `Menampilkan seluruh daftar VIP (${dataVIP.length} peserta):`;
+      hasilEl.appendChild(renderDaftarVIP(dataVIP, "Daftar Seluruh Peserta VIP"));
+    }
+
+    function resetPencarian() {
+      inputEl.value = "";
+      bisEl.value = "ALL";
+      hasilEl.innerHTML = "";
+      statusEl.textContent = dataVIP.length > 0
+        ? `Data VIP siap (${dataVIP.length} peserta). Ketik nama atau pilih Bis.`
+        : "Memuat VIP.xlsx...";
+      inputEl.focus();
+    }
+
+    btnCari.addEventListener("click", cariData);
+    btnAll.addEventListener("click", tampilkanSemua);
+    btnReset.addEventListener("click", resetPencarian);
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") cariData();
+    });
+    bisEl.addEventListener("change", () => {
+      if (inputEl.value.trim() || bisEl.value !== "ALL") cariData();
+    });
+
+    muatExcel();
+  </script>
+</body>
+</html>
